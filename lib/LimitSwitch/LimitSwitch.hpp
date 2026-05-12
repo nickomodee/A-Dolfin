@@ -3,7 +3,7 @@
 
 class LimitSwitch {
     public:
-        LimitSwitch(uint8_t pin) :  _pin(pin) {};
+        LimitSwitch(uint8_t pin) : _pin(pin) {};
         
         void setup();
         // returns true if the switch is pressed

@@ -1,46 +1,62 @@
 #include <Arduino.h>
 #include "config.hpp"
-#include "LimitSwitch.hpp"
-#include "DCMotor.hpp"
-#include "ServoMotor.hpp"
 #include "RobotArm.hpp"
+#include "GuideRail.hpp"
 
-// left components
-LimitSwitch leftSwitchBall{SWITCH_LEFT_BALL_PIN};
-LimitSwitch leftSwitchRamp{SWITCH_LEFT_RAMP_PIN};
-DCMotor leftMotor{MOTOR_LEFT_PIN_A, MOTOR_LEFT_PIN_B};
-ServoMotor leftServo{SERVO_LEFT_PIN};
+// left arm
 const ArmConfig leftArmConfig = {
-	.fast_pct = FAST_PERCENT,
-	.slow_pct = SLOW_PERCENT,
+	.switch_ball_pin = LEFT_SWITCH_BALL_PIN,
+	.switch_ramp_pin = LEFT_SWITCH_RAMP_PIN,
+	.motor_pin_a = LEFT_MOTOR_PIN_A,
+	.motor_pin_b = LEFT_MOTOR_PIN_B,
+	.servo_pin = LEFT_SERVO_PIN,
+	.forwards_fast_pct = MOTOR_FORWARDS_FAST_PERCENT,
+	.forwards_slow_pct = MOTOR_FORWARDS_SLOW_PERCENT,
+	.backwards_fast_pct = MOTOR_BACKWARDS_FAST_PERCENT,
+	.backwards_slow_pct = MOTOR_BACKWARDS_SLOW_PERCENT,
 	.forwards_fast_time = LEFT_FORWARDS_FAST_TIME,
 	.backwards_fast_time = LEFT_BACKWARDS_FAST_TIME,
 	.servo_open_angle = SERVO_OPEN_ANGLE,
 	.servo_close_angle = SERVO_CLOSE_ANGLE,
+	.servo_close_settle_time = SERVO_CLOSE_SETTLE_TIME,
 };
-RobotArm leftArm{leftSwitchBall, leftSwitchRamp, leftMotor, leftServo, leftArmConfig};
+RobotArm leftArm{"LEFT", leftArmConfig};
 
-// right components
-LimitSwitch rightSwitchBall{SWITCH_RIGHT_BALL_PIN};
-LimitSwitch rightSwitchRamp{SWITCH_RIGHT_RAMP_PIN};
-DCMotor rightMotor{MOTOR_RIGHT_PIN_A, MOTOR_RIGHT_PIN_B};
-ServoMotor rightServo{SERVO_RIGHT_PIN};
+// right arm
 const ArmConfig rightArmConfig = {
-	.fast_pct = FAST_PERCENT,
-	.slow_pct = SLOW_PERCENT,
+	.switch_ball_pin = RIGHT_SWITCH_BALL_PIN,
+	.switch_ramp_pin = RIGHT_SWITCH_RAMP_PIN,
+	.motor_pin_a = RIGHT_MOTOR_PIN_A,
+	.motor_pin_b = RIGHT_MOTOR_PIN_B,
+	.servo_pin = RIGHT_SERVO_PIN,
+	.forwards_fast_pct = MOTOR_FORWARDS_FAST_PERCENT,
+	.forwards_slow_pct = MOTOR_FORWARDS_SLOW_PERCENT,
+	.backwards_fast_pct = MOTOR_BACKWARDS_FAST_PERCENT,
+	.backwards_slow_pct = MOTOR_BACKWARDS_SLOW_PERCENT,
 	.forwards_fast_time = RIGHT_FORWARDS_FAST_TIME,
 	.backwards_fast_time = RIGHT_BACKWARDS_FAST_TIME,
 	.servo_open_angle = SERVO_OPEN_ANGLE,
 	.servo_close_angle = SERVO_CLOSE_ANGLE,
+	.servo_close_settle_time = SERVO_CLOSE_SETTLE_TIME,
 };
-RobotArm rightArm{rightSwitchBall, rightSwitchRamp, rightMotor, rightServo, rightArmConfig};
+RobotArm rightArm{"RIGHT", rightArmConfig};
+
+// guide rail
+GuideRail guideRail{"GUIDE", GUIDE_GATE_PIN, GUIDE_PULSE_TIME};
 
 void setup() {
+	Serial.begin(9600);
+
 	leftArm.setup();
 	rightArm.setup();
+	guideRail.setup();
 }
 
 void loop() {
 	leftArm.update();
-	rightArm.update();
+	// right arm waits at BACKWARDS_SLOW until left is rising
+    if (rightArm.getState() != ArmState::CLOSE_GRIPPER || leftArm.getState() >= ArmState::UPWARDS_FAST) {
+        rightArm.update();
+    }
+	guideRail.update();
 }
